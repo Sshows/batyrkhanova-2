@@ -88,6 +88,7 @@ input::placeholder{color:var(--mut)}
 /* where an answer comes from */
 .tag{display:inline-block;border-radius:7px;padding:2px 8px;margin-left:4px;font-size:13px;font-weight:800;line-height:1.35;white-space:nowrap}
 .tag.v{background:#bff0cf;color:#07431f}
+.tag.t{background:#cfe3ff;color:#0b2f66}
 .tag.g{background:#ffd9a8;color:#5a2c00}
 .leg{margin-top:14px;display:grid;gap:8px;font-size:14px;line-height:1.45;color:var(--mut)}
 .leg .tag{margin:0 4px 0 0}

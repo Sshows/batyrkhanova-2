@@ -6,7 +6,7 @@ const ALL=window.QUESTIONS.map(q=>({id:q.i,sec:q.s,q:q.q,r:q.r,o:q.o,p:q.p,a:q.a
 ALL.forEach(q=>{const L=q.o.map(s=>s.length),m=Math.max(...L);q.long=!q.g&&L[q.a]===m&&L.filter(x=>x===m).length===1;q.logic=!q.g&&!q.long});
 const LS=PLAIN?'batyrkhanova2.plain':'batyrkhanova2.v2',app=document.getElementById('app'),$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tag=q=>q.v?' <span class="tag v">✓ 100%</span>':q.g?' <span class="tag g">придуман</span>':'';
+const tag=q=>q.v?' <span class="tag v">✓ 100%</span>':q.g?' <span class="tag g">придуман</span>':' <span class="tag t">из теста</span>';
 const ru=q=>PLAIN?'':`<span class="ru" lang="ru">${esc(q.r)}</span>`;
 const sub=t=>t&&!PLAIN?`<small class="tr" lang="ru">${esc(t)}</small>`:'';
 const assoc=q=>PLAIN?'':`<div class="as"><strong>Ассоциация</strong>${esc(q.m).replace(/\*\*(.+?)\*\*/g,'<mark>$1</mark>')}</div>`;
@@ -43,7 +43,7 @@ function home(){
   <div class="stack"><button class="btn go" id="play" ${n?'':'disabled'}>Начать, ${n} вопр.</button>
   <div class="two"><button class="btn" id="study" ${n?'':'disabled'}>Учить</button><button class="btn" id="mist" ${m?'':'disabled'}>Ошибки: ${m}</button></div></div>
   <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос открывается сам.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
-  <div class="leg"><p><span class="tag v">✓ 100%</span> ответ подтверждён в Platonus (${ALL.filter(q=>q.v).length})</p><p><span class="tag g">придуман</span> неверные варианты придуманы, ответ не подтверждён (${ALL.filter(q=>q.g).length})</p><p>Без метки: варианты настоящие, ответ не подтверждён (${ALL.filter(q=>!q.v&&!q.g).length})</p></div></div>`;
+  <div class="leg"><p><span class="tag v">✓ 100%</span> ответ подтверждён в Platonus (${ALL.filter(q=>q.v).length})</p><p><span class="tag t">из теста</span> вопрос и варианты настоящие, но ответ в Platonus не подтверждён (${ALL.filter(q=>!q.v&&!q.g).length})</p><p><span class="tag g">придуман</span> вопрос настоящий, варианты и ответ придуманы (${ALL.filter(q=>q.g).length})</p></div></div>`;
   bindSeg(home);
   $('play').onclick=()=>start(pool());
   $('study').onclick=study;
