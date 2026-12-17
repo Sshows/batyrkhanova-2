@@ -14,11 +14,16 @@ const ru=q=>PLAIN?'':`<span class="ru" lang="ru">${esc(q.r)}</span>`;
 const sub=t=>t&&!PLAIN?`<small class="tr" lang="ru">${esc(t)}</small>`:'';
 const assoc=q=>PLAIN?'':`<div class="as"><strong>Ассоциация</strong>${esc(q.m).replace(/\*\*(.+?)\*\*/g,'<mark>$1</mark>')}</div>`;
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
-const S=Object.assign({sec:'all',kind:'all',order:'shuffle',sound:true,mistakes:[],best:0,view:'cards'},saved);
+const S=Object.assign({sec:'all',src:'all',kind:'all',games:{},decks:{},order:'shuffle',sound:true,mistakes:[],best:0,view:'cards'},saved);
 S.mistakes=S.mistakes.filter(id=>ALL.some(q=>q.id===id));
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const inSec=q=>S.sec==='all'||q.sec===S.sec,inKind=(q,k)=>k==='all'||q[k];
-const pool=()=>ALL.filter(q=>inSec(q)&&inKind(q,S.kind));
+const srcOf=q=>q.v?'v':q.g?'g':'t',inSrc=q=>PLAIN||S.src==='all'||srcOf(q)===S.src;
+const pool=()=>ALL.filter(q=>inSec(q)&&inSrc(q)&&inKind(q,S.kind));
+// the main quiz keeps one unfinished game and one card deck per selection, so leaving loses nothing
+const byId=id=>ALL.find(q=>q.id===id),keyNow=()=>PLAIN?null:[S.sec,S.src,S.kind].join('|');
+const keepGame=()=>{if(G&&G.key)S.games[G.key]={list:G.list.map(q=>q.id),queue:G.queue.map(x=>[x.q.id,x.rep?1:0]),total:G.total,done:G.done,first:G.first,streak:G.streak,best:G.best,wrong:[...G.wrong]};save()};
+const keepDeck=()=>{if(C&&C.key)S.decks[C.key]={q:C.q.map(q=>q.id),total:C.total,known:C.known};save()};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const ordered=l=>S.order==='shuffle'?shuffle(l):l.slice();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,33 +35,43 @@ function confetti(){if(reduce)return;const c=$('fx'),x=c.getContext('2d');c.widt
  const P=Array.from({length:130},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,w:6+Math.random()*7,h:9+Math.random()*9,vy:2+Math.random()*4,vx:-2+Math.random()*4,r:Math.random()*6,vr:-.2+Math.random()*.4,c:cols[Math.random()*5|0]}));
  let f=0;(function loop(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});if(++f<240&&!G?.cur)requestAnimationFrame(loop);else x.clearRect(0,0,c.width,c.height)})()}
 
-const seg=(g,items)=>`<div class="seg">${items.map(([v,l,n])=>`<button data-g="${g}" data-v="${v}" aria-pressed="${S[g]===v}" class="${S[g]===v?'on':''}">${l}${n!=null?`<small>${n}</small>`:''}</button>`).join('')}</div>`;
+const seg=(g,items)=>`<div class="seg n${items.length}">${items.map(([v,l,n])=>`<button data-g="${g}" data-v="${v}" aria-pressed="${S[g]===v}" ${n===0?'disabled':''} class="${S[g]===v?'on':''}">${l}${n!=null?`<small>${n}</small>`:''}</button>`).join('')}</div>`;
 const bindSeg=cb=>app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S[b.dataset.g]=b.dataset.v;save();cb()});
 
 function home(){
   G=C=null;
-  const base=ALL.filter(inSec),cnt=k=>base.filter(q=>inKind(q,k)).length,n=pool().length,m=S.mistakes.length;
+  if(!pool().length)S.kind='all';
+  if(!pool().length)S.src='all';
+  const key=keyNow(),old=key&&S.games[key],sec=ALL.filter(inSec),ns=k=>sec.filter(q=>k==='all'||srcOf(q)===k).length;
+  const base=sec.filter(inSrc),cnt=k=>base.filter(q=>inKind(q,k)).length,n=pool().length,m=S.mistakes.length;
   const why={all:'Все вопросы раздела.',long:'Верный ответ здесь всегда самый длинный из четырёх.',logic:'Длина не подсказывает, нужно знать ответ.'}[S.kind];
   app.innerHTML=`<div class="wrap">
   <div class="hero"><h1>Batyrkhanova 2</h1><p>Безопасность мобильных технологий</p></div>
   <div class="lab">Раздел</div>${seg('sec',[['all','Всё',ALL.length],...['РК-1','РК-2'].map(s=>[s,s,ALL.filter(q=>q.sec===s).length])])}
+  ${PLAIN?'':`<div class="lab">Что учить</div>${seg('src',[['all','Все',ns('all')],['v','✓ 100%',ns('v')],['t','По лекции',ns('t')],['g','Примерные',ns('g')]])}`}
   <div class="lab">Вопросы</div>${seg('kind',[['all','Все',cnt('all')],['long','Самый длинный',cnt('long')],['logic','Логика',cnt('logic')]])}
-  <p class="note">${why}</p>
+  <p class="note">${S.src==='g'&&!PLAIN?'Здесь учи смысл: на РК ответ может быть написан другими словами.':why}</p>
   <div class="lab">Порядок</div>${seg('order',[['shuffle','Вперемешку'],['seq','По порядку']])}
-  <div class="stack"><button class="btn go" id="play" ${n?'':'disabled'}>Начать, ${n} вопр.</button>
+  <div class="stack">${old?`<button class="btn go" id="cont">Продолжить: ${old.done} из ${old.total}</button><button class="btn" id="play">Начать заново, ${n} вопр.</button>`:`<button class="btn go" id="play" ${n?'':'disabled'}>Начать, ${n} вопр.</button>`}
   <div class="two"><button class="btn" id="study" ${n?'':'disabled'}>Учить</button><button class="btn" id="mist" ${m?'':'disabled'}>Ошибки: ${m}</button></div></div>
-  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос откроется сам через ${WAIT/1000} секунд. Чтобы не ждать, нажми на экран.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
+  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос откроется сам через '+WAIT/1000+' секунд. Чтобы не ждать, нажми на экран.':'После каждого ответа есть ассоциация, чтобы его запомнить. Можно выйти в любой момент, место сохранится.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
   ${PLAIN?'':`<div class="leg"><p><b>Все ${ALL.length} вопроса настоящие, учи все.</b> Метка говорит только про варианты ответа:</p><p><span class="tag v">✓ 100%</span> варианты как в тесте, ответ подтверждён в Platonus (${ALL.filter(q=>q.v).length})</p><p><span class="tag t">✓ по лекции</span> варианты как в тесте, ответ подтверждён лекцией (${ALL.filter(q=>!q.v&&!q.g).length})</p><p><span class="tag g">варианты примерные</span> ответ сверен с лекциями, а на РК он может быть написан другими словами. Учи смысл (${ALL.filter(q=>q.g).length})</p></div>`}</div>`;
   bindSeg(home);
-  $('play').onclick=()=>start(pool());
+  $('play').onclick=()=>{if(!old||!old.done||confirm(`Начать заново? Пройдено ${old.done} из ${old.total}, это сбросится.`))start(pool(),key)};
+  if(old)$('cont').onclick=()=>resume(key);
   $('study').onclick=study;
   $('mist').onclick=()=>start(ALL.filter(q=>S.mistakes.includes(q.id)));
   scrollTo(0,0);
 }
 
-function start(list){
+function start(list,key){
   if(!list.length)return;
-  G={list,queue:ordered(list).map(q=>({q,rep:false})),total:list.length,done:0,first:0,streak:0,best:0,wrong:new Set()};
+  G={key,list,queue:ordered(list).map(q=>({q,rep:false})),total:list.length,done:0,first:0,streak:0,best:0,wrong:new Set()};
+  keepGame();render();
+}
+function resume(key){
+  const o=S.games[key],ok=id=>byId(id);
+  G={key,list:o.list.map(byId).filter(Boolean),queue:o.queue.filter(x=>ok(x[0])).map(([id,rep])=>({q:byId(id),rep:!!rep})),total:o.total,done:o.done,first:o.first,streak:o.streak,best:o.best,wrong:new Set(o.wrong)};
   render();
 }
 function render(){
@@ -68,7 +83,7 @@ function render(){
   <div class="qbox">${meta(q,it.rep)}<div class="qt">${esc(q.q)}</div>${ru(q)}</div>
   <div class="opts" id="opts">${order.map((o,k)=>`<button class="tile" data-i="${o.i}"><span class="n">${k+1}</span><span class="tx">${esc(o.t)}${sub(o.p)}</span></button>`).join('')}</div>
   <div id="fb" style="display:contents" aria-live="polite"></div></div>`;
-  $('quit').onclick=()=>{if(!G.done||confirm('Выйти? Прогресс этой игры сбросится.'))home()};
+  $('quit').onclick=()=>{if(!PLAIN||!G.done||confirm('Выйти? Прогресс этой игры сбросится.'))home()};
   $('snd').onclick=e=>{S.sound=!S.sound;save();e.currentTarget.textContent=S.sound?'🔊':'🔇'};
   app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
   scrollTo(0,0);
@@ -87,7 +102,7 @@ function answer(i){
     G.streak=0;G.wrong.add(q.id);if(!S.mistakes.includes(q.id))S.mistakes.push(q.id);
     G.queue.splice(Math.min(GAP,G.queue.length),0,{q,rep:true});beep([[220,.18],[165,.26]]);
   }
-  save();
+  keepGame();
   $('cnt').textContent=G.done+'/'+G.total;$('str').textContent='🔥 '+G.streak;
   app.querySelector('.pb i').style.width=G.done/G.total*100+'%';
   if(PLAIN){const c=G.cur,go=()=>{if(G&&G.cur===c)render()};setTimeout(go,WAIT);
@@ -97,12 +112,12 @@ function answer(i){
   $('nx').onclick=render;$('nx').focus({preventScroll:true});
 }
 function result(){
-  const acc=Math.round(G.first/G.total*100),list=G.list;if(acc>S.best)S.best=acc;save();
+  const acc=Math.round(G.first/G.total*100),list=G.list,key=G.key;if(acc>S.best)S.best=acc;if(key)delete S.games[key];save();
   const hard=ALL.filter(q=>G.wrong.has(q.id));G.cur=null;
   app.innerHTML=`<div class="wrap res"><div class="big">${acc}%</div><p>${G.first} из ${G.total} с первой попытки, лучшая серия ${G.best}</p>
   <div class="stack"><button class="btn go" id="again">Ещё раз</button>${hard.length?`<button class="btn no" id="fix">Повторить ошибки: ${hard.length}</button>`:''}<button class="btn" id="hm">На главную</button></div>
   ${hard.length?`<div class="lab" style="text-align:left">Где были ошибки</div>`+hard.map(q=>`<div class="item"><div class="qt">${esc(q.q)}</div>${ru(q)}<ul><li class="c">${esc(q.o[q.a])}${sub(q.p&&q.p[q.a])}</li></ul>${assoc(q)}</div>`).join(''):''}</div>`;
-  $('again').onclick=()=>start(list);$('hm').onclick=home;if($('fix'))$('fix').onclick=()=>start(hard);
+  $('again').onclick=()=>start(list,key);$('hm').onclick=home;if($('fix'))$('fix').onclick=()=>start(hard);
   beep([[523,.12],[659,.12],[784,.12],[1047,.28]]);confetti();scrollTo(0,0);
 }
 
@@ -111,14 +126,16 @@ function study(){C=null;S.view==='list'?list():cards()}
 const head=()=>`<div class="bar"><button class="ib" id="bk" aria-label="Назад">←</button>${seg('view',[['cards','Карточки'],['list','Список']])}</div>`;
 const bindHead=()=>{$('bk').onclick=home;bindSeg(study)};
 function cards(){
-  if(!C){const l=ordered(pool());C={q:l,total:l.length,known:0,open:false}}
-  if(!C.q.length){app.innerHTML=`<div class="wrap">${head()}<div class="card"><div class="qt">Все карточки пройдены</div><button class="btn go" id="re">Пройти заново</button></div></div>`;bindHead();$('re').onclick=study;return}
+  if(!C){const key=keyNow(),o=key&&S.decks[key],l=o?o.q.map(byId).filter(Boolean):ordered(pool());C={key,q:l,total:o?o.total:l.length,known:o?o.known:0,open:false}}
+  keepDeck();
+  const restart=()=>{if(C.key)delete S.decks[C.key];save();study()};
+  if(!C.q.length){app.innerHTML=`<div class="wrap">${head()}<div class="card"><div class="qt">Все карточки пройдены</div><button class="btn go" id="re">Пройти заново</button></div></div>`;bindHead();$('re').onclick=restart;return}
   const q=C.q[0];
   app.innerHTML=`<div class="wrap">${head()}
-  <div class="top" style="margin-bottom:14px"><div class="pb"><i style="width:${C.known/C.total*100}%"></i></div><span class="num">${C.known}/${C.total}</span></div>
+  <div class="top" style="margin-bottom:14px"><div class="pb"><i style="width:${C.known/C.total*100}%"></i></div><span class="num">${C.known}/${C.total}</span>${C.key&&C.known?'<button class="ib" id="rs" aria-label="Начать карточки заново">↺</button>':''}</div>
   ${C.open?`<div class="card">${meta(q)}<div class="qt">${esc(q.q)}</div>${ru(q)}<div class="ans">${esc(q.o[q.a])}${sub(q.p&&q.p[q.a])}</div>${assoc(q)}</div><div class="two" style="margin-top:14px"><button class="btn no" id="dk">Не помню</button><button class="btn go" id="kn">Запомнил</button></div>`
   :`<button class="card" id="flip">${meta(q)}<span class="qt">${esc(q.q)}</span>${ru(q)}<span class="tap">Вспомни ответ и нажми</span></button>`}</div>`;
-  bindHead();
+  bindHead();if($('rs'))$('rs').onclick=()=>{if(confirm('Начать карточки заново?'))restart()};
   if(C.open){$('kn').onclick=()=>{C.q.shift();C.known++;C.open=false;cards()};$('dk').onclick=()=>{const x=C.q.shift();C.q.splice(Math.min(GAP,C.q.length),0,x);C.open=false;cards()}}
   else $('flip').onclick=()=>{C.open=true;cards()};
 }
