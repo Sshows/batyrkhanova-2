@@ -1,12 +1,14 @@
 (function(){
 'use strict';
+const PLAIN=!!window.PLAIN; // /simple: no translations or associations, moves on by itself
 const GAP=2; // a missed question comes back after this many other questions
 const ALL=window.QUESTIONS.map(q=>({id:q.i,sec:q.s,q:q.q,r:q.r,o:q.o,p:q.p,a:q.a,g:q.g,m:q.m}));
 ALL.forEach(q=>{const L=q.o.map(s=>s.length),m=Math.max(...L);q.long=!q.g&&L[q.a]===m&&L.filter(x=>x===m).length===1;q.logic=!q.g&&!q.long});
-const LS='batyrkhanova2.v2',app=document.getElementById('app'),$=id=>document.getElementById(id);
+const LS=PLAIN?'batyrkhanova2.plain':'batyrkhanova2.v2',app=document.getElementById('app'),$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const sub=t=>t?`<small class="tr" lang="ru">${esc(t)}</small>`:'';
-const assoc=q=>`<div class="as"><strong>Ассоциация</strong>${esc(q.m).replace(/\*\*(.+?)\*\*/g,'<mark>$1</mark>')}</div>`;
+const ru=q=>PLAIN?'':`<span class="ru" lang="ru">${esc(q.r)}</span>`;
+const sub=t=>t&&!PLAIN?`<small class="tr" lang="ru">${esc(t)}</small>`:'';
+const assoc=q=>PLAIN?'':`<div class="as"><strong>Ассоциация</strong>${esc(q.m).replace(/\*\*(.+?)\*\*/g,'<mark>$1</mark>')}</div>`;
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
 const S=Object.assign({sec:'all',kind:'all',order:'shuffle',sound:true,mistakes:[],best:0,view:'cards'},saved);
 S.mistakes=S.mistakes.filter(id=>ALL.some(q=>q.id===id));
@@ -39,7 +41,7 @@ function home(){
   <div class="lab">Порядок</div>${seg('order',[['shuffle','Вперемешку'],['seq','По порядку']])}
   <div class="stack"><button class="btn go" id="play" ${n?'':'disabled'}>Начать, ${n} вопр.</button>
   <div class="two"><button class="btn" id="study" ${n?'':'disabled'}>Учить</button><button class="btn" id="mist" ${m?'':'disabled'}>Ошибки: ${m}</button></div></div>
-  <p class="note">Ошибка возвращается через ${GAP} вопроса. После каждого ответа есть ассоциация, чтобы его запомнить.${S.best?` Рекорд: ${S.best}%.`:''}</p></div>`;
+  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос открывается сам.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p></div>`;
   bindSeg(home);
   $('play').onclick=()=>start(pool());
   $('study').onclick=study;
@@ -58,7 +60,7 @@ function render(){
   G.cur={it,order,answered:false};
   app.innerHTML=`<div class="game">
   <div class="top"><button class="ib" id="quit" aria-label="Выйти">✕</button><div class="pb"><i style="width:${G.done/G.total*100}%"></i></div><span class="num" id="cnt">${G.done}/${G.total}</span><span class="num" id="str">🔥 ${G.streak}</span><button class="ib" id="snd" aria-label="Звук">${S.sound?'🔊':'🔇'}</button></div>
-  <div class="qbox"><div class="meta">${q.sec}${it.rep?' · <b>повтор ошибки</b>':''}${q.g?' · неверные варианты придуманы':''}</div><div class="qt">${esc(q.q)}</div><div class="ru" lang="ru">${esc(q.r)}</div></div>
+  <div class="qbox"><div class="meta">${q.sec}${it.rep?' · <b>повтор ошибки</b>':''}${q.g&&!PLAIN?' · неверные варианты придуманы':''}</div><div class="qt">${esc(q.q)}</div>${ru(q)}</div>
   <div class="opts" id="opts">${order.map((o,k)=>`<button class="tile" data-i="${o.i}"><span class="n">${k+1}</span><span class="tx">${esc(o.t)}${sub(o.p)}</span></button>`).join('')}</div>
   <div id="fb" style="display:contents" aria-live="polite"></div></div>`;
   $('quit').onclick=()=>{if(!G.done||confirm('Выйти? Прогресс этой игры сбросится.'))home()};
@@ -81,17 +83,18 @@ function answer(i){
     G.queue.splice(Math.min(GAP,G.queue.length),0,{q,rep:true});beep([[220,.18],[165,.26]]);
   }
   save();
-  $('fb').innerHTML=`<div class="sheet"><div class="verdict ${ok?'ok':'no'}">${ok?'Правильно!':`Неверно. <span>Ответ: ${esc(q.o[q.a])}</span>`}</div>${assoc(q)}<button class="btn ${ok?'go':'no'}" id="nx">${G.queue.length?'Дальше':'Результат'}</button></div>`;
-  $('nx').onclick=render;$('nx').focus({preventScroll:true});
   $('cnt').textContent=G.done+'/'+G.total;$('str').textContent='🔥 '+G.streak;
   app.querySelector('.pb i').style.width=G.done/G.total*100+'%';
+  if(PLAIN){const c=G.cur;setTimeout(()=>{if(G&&G.cur===c)render()},ok?600:1500);return}
+  $('fb').innerHTML=`<div class="sheet"><div class="verdict ${ok?'ok':'no'}">${ok?'Правильно!':`Неверно. <span>Ответ: ${esc(q.o[q.a])}</span>`}</div>${assoc(q)}<button class="btn ${ok?'go':'no'}" id="nx">${G.queue.length?'Дальше':'Результат'}</button></div>`;
+  $('nx').onclick=render;$('nx').focus({preventScroll:true});
 }
 function result(){
   const acc=Math.round(G.first/G.total*100),list=G.list;if(acc>S.best)S.best=acc;save();
   const hard=ALL.filter(q=>G.wrong.has(q.id));G.cur=null;
   app.innerHTML=`<div class="wrap res"><div class="big">${acc}%</div><p>${G.first} из ${G.total} с первой попытки, лучшая серия ${G.best}</p>
   <div class="stack"><button class="btn go" id="again">Ещё раз</button>${hard.length?`<button class="btn no" id="fix">Повторить ошибки: ${hard.length}</button>`:''}<button class="btn" id="hm">На главную</button></div>
-  ${hard.length?`<div class="lab" style="text-align:left">Где были ошибки</div>`+hard.map(q=>`<div class="item"><div class="qt">${esc(q.q)}</div><div class="ru" lang="ru">${esc(q.r)}</div><ul><li class="c">${esc(q.o[q.a])}${sub(q.p&&q.p[q.a])}</li></ul>${assoc(q)}</div>`).join(''):''}</div>`;
+  ${hard.length?`<div class="lab" style="text-align:left">Где были ошибки</div>`+hard.map(q=>`<div class="item"><div class="qt">${esc(q.q)}</div>${ru(q)}<ul><li class="c">${esc(q.o[q.a])}${sub(q.p&&q.p[q.a])}</li></ul>${assoc(q)}</div>`).join(''):''}</div>`;
   $('again').onclick=()=>start(list);$('hm').onclick=home;if($('fix'))$('fix').onclick=()=>start(hard);
   beep([[523,.12],[659,.12],[784,.12],[1047,.28]]);confetti();scrollTo(0,0);
 }
@@ -106,8 +109,8 @@ function cards(){
   const q=C.q[0];
   app.innerHTML=`<div class="wrap">${head()}
   <div class="top" style="margin-bottom:14px"><div class="pb"><i style="width:${C.known/C.total*100}%"></i></div><span class="num">${C.known}/${C.total}</span></div>
-  ${C.open?`<div class="card"><div class="meta">${q.sec}</div><div class="qt">${esc(q.q)}</div><div class="ru" lang="ru">${esc(q.r)}</div><div class="ans">${esc(q.o[q.a])}${sub(q.p&&q.p[q.a])}</div>${assoc(q)}</div><div class="two" style="margin-top:14px"><button class="btn no" id="dk">Не помню</button><button class="btn go" id="kn">Запомнил</button></div>`
-  :`<button class="card" id="flip"><span class="meta">${q.sec}</span><span class="qt">${esc(q.q)}</span><span class="ru">${esc(q.r)}</span><span class="tap">Вспомни ответ и нажми</span></button>`}</div>`;
+  ${C.open?`<div class="card"><div class="meta">${q.sec}</div><div class="qt">${esc(q.q)}</div>${ru(q)}<div class="ans">${esc(q.o[q.a])}${sub(q.p&&q.p[q.a])}</div>${assoc(q)}</div><div class="two" style="margin-top:14px"><button class="btn no" id="dk">Не помню</button><button class="btn go" id="kn">Запомнил</button></div>`
+  :`<button class="card" id="flip"><span class="meta">${q.sec}</span><span class="qt">${esc(q.q)}</span>${ru(q)}<span class="tap">Вспомни ответ и нажми</span></button>`}</div>`;
   bindHead();
   if(C.open){$('kn').onclick=()=>{C.q.shift();C.known++;C.open=false;cards()};$('dk').onclick=()=>{const x=C.q.shift();C.q.splice(Math.min(GAP,C.q.length),0,x);C.open=false;cards()}}
   else $('flip').onclick=()=>{C.open=true;cards()};
@@ -116,7 +119,7 @@ function list(){
   const l=pool();
   app.innerHTML=`<div class="wrap">${head()}<input type="search" id="se" aria-label="Поиск" placeholder="Поиск по вопросам и ответам"><div id="sl"></div></div>`;
   const draw=t=>{const f=l.filter(q=>!t||(q.q+' '+q.r+' '+q.o.join(' ')+' '+(q.p||[]).join(' ')+' '+q.m).toLowerCase().includes(t));
-   $('sl').innerHTML=f.map(q=>`<div class="item"><div class="meta">${q.sec}${q.g?' · неверные варианты придуманы':''}</div><div class="qt">${esc(q.q)}</div><div class="ru" lang="ru">${esc(q.r)}</div><ul>${q.o.map((o,i)=>`<li class="${i===q.a?'c':''}">${esc(o)}${sub(q.p&&q.p[i])}</li>`).join('')}</ul>${assoc(q)}</div>`).join('')||'<p class="note">Ничего не найдено. Попробуй другое слово.</p>'};
+   $('sl').innerHTML=f.map(q=>`<div class="item"><div class="meta">${q.sec}${q.g?' · неверные варианты придуманы':''}</div><div class="qt">${esc(q.q)}</div>${ru(q)}<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'c':''}">${esc(o)}${sub(q.p&&q.p[i])}</li>`).join('')}</ul>${assoc(q)}</div>`).join('')||'<p class="note">Ничего не найдено. Попробуй другое слово.</p>'};
   bindHead();$('se').oninput=e=>draw(e.target.value.toLowerCase().trim());draw('');
 }
 document.addEventListener('keydown',e=>{

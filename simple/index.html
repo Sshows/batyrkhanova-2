@@ -2,64 +2,19 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mobile Security Quiz</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1c1c1e;background:#fff}
-main{max-width:640px;margin:0 auto;padding:20px 16px 32px}
-h1{font-size:24px;margin:8px 0 20px}
-.top{display:flex;justify-content:space-between;align-items:center;color:#5c5c63;font-size:15px}
-.top button{border:0;background:none;color:inherit;font:inherit;padding:8px 8px 8px 0;cursor:pointer}
-.q{font-size:20px;font-weight:600;margin:14px 0 18px}
-.b{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #b9b9c0;border-radius:8px;padding:13px 14px;margin:0 0 10px;cursor:pointer;overflow-wrap:anywhere}
-@media(hover:hover){.b:not(:disabled):not(.n):hover{background:#f3f3f6}}
-.b:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
-.b.ok{background:#d9f2e1;border-color:#16803c}
-.b.no{background:#fbdcdc;border-color:#c02626}
-.b:disabled{cursor:default;color:inherit}
-.n{background:#2563eb;border-color:#2563eb;color:#fff;text-align:center;font-weight:600;margin-top:16px}
-.n:hover{background:#1d4fc4}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a0f2b">
+<title>Batyrkhanova 2 — Mobile Security Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
 <main id="app"></main>
-<script src="/questions.js?v=5"></script>
-<script>
-(function(){
-const ALL=window.QUESTIONS,app=document.getElementById('app'),$=id=>document.getElementById(id);
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function home(){
-  const c=s=>ALL.filter(q=>!s||q.s===s);
-  app.innerHTML='<h1>Mobile Security Quiz</h1>'+[['РК-1','РК-1'],['РК-2','РК-2'],['','Все вопросы']].map(([s,l])=>`<button class="b" data-s="${s}">${l} (${c(s).length})</button>`).join('');
-  app.querySelectorAll('.b').forEach(b=>b.onclick=()=>play(c(b.dataset.s)));
-}
-function play(src){
-  const list=mix(src),wrong=[];let k=0;
-  (function show(){
-    scrollTo(0,0);
-    if(k===list.length)return end();
-    const q=list[k];
-    app.innerHTML=`<div class="top"><button id="x">Выйти</button><span>${k+1} / ${list.length}</span></div><div class="q">${esc(q.q)}</div>`+
-      mix([0,1,2,3]).map(i=>`<button class="b" data-i="${i}">${esc(q.o[i])}</button>`).join('')+'<div id="f"></div>';
-    $('x').onclick=()=>{if(!k||confirm('Выйти из квиза?'))home()};
-    const B=[...app.querySelectorAll('.b')];
-    B.forEach(b=>b.onclick=()=>{
-      const i=+b.dataset.i;if(i!==q.a){b.classList.add('no');wrong.push(q)}
-      B.forEach(z=>{z.disabled=true;if(+z.dataset.i===q.a)z.classList.add('ok')});
-      k++;$('f').innerHTML=`<button class="b n" id="nx">${k<list.length?'Дальше':'Результат'}</button>`;
-      $('nx').onclick=show;$('nx').focus({preventScroll:true});$('nx').scrollIntoView({block:'nearest'});
-    });
-  })();
-  function end(){
-    const ok=list.length-wrong.length;
-    app.innerHTML=`<h1>${ok} из ${list.length} (${Math.round(ok/list.length*100)}%)</h1><button class="b" id="r">Ещё раз</button>${wrong.length?`<button class="b" id="w">Только ошибки (${wrong.length})</button>`:''}<button class="b" id="h">В начало</button>`;
-    $('r').onclick=()=>play(src);$('h').onclick=home;if(wrong.length)$('w').onclick=()=>play(wrong);
-  }
-}
-home();
-})();
-</script>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="/questions.js?v=6"></script>
+<script>window.PLAIN=true</script>
+<script src="/app.js?v=6"></script>
 </body>
 </html>
