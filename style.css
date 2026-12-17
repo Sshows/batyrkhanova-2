@@ -36,7 +36,7 @@ button{cursor:pointer;border:0}
 .pb i{display:block;height:100%;background:var(--y);border-radius:9px;transition:width .35s}
 .num{font-weight:900;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .qbox{flex:1 1 auto;min-height:150px;background:var(--panel);border-radius:18px;padding:20px clamp(16px,5vw,60px);display:grid;place-content:center;text-align:center;gap:10px}
-.meta{font-size:14px;color:var(--mut)}
+.meta{display:block;font-size:14px;color:var(--mut)}
 .meta b{color:var(--y)}
 .qt{font-size:clamp(20px,3.2vw,32px);font-weight:800;line-height:1.3;text-wrap:balance}
 .opts{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
