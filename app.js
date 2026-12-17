@@ -2,10 +2,11 @@
 'use strict';
 const PLAIN=!!window.PLAIN; // /simple: no translations or associations, moves on by itself
 const GAP=2; // a missed question comes back after this many other questions
-const ALL=window.QUESTIONS.map(q=>({id:q.i,sec:q.s,q:q.q,r:q.r,o:q.o,p:q.p,a:q.a,g:q.g,m:q.m}));
+const ALL=window.QUESTIONS.map(q=>({id:q.i,sec:q.s,q:q.q,r:q.r,o:q.o,p:q.p,a:q.a,g:q.g,v:q.v,m:q.m}));
 ALL.forEach(q=>{const L=q.o.map(s=>s.length),m=Math.max(...L);q.long=!q.g&&L[q.a]===m&&L.filter(x=>x===m).length===1;q.logic=!q.g&&!q.long});
 const LS=PLAIN?'batyrkhanova2.plain':'batyrkhanova2.v2',app=document.getElementById('app'),$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tag=q=>q.v?' <span class="tag v">✓ 100%</span>':q.g?' <span class="tag g">придуман</span>':'';
 const ru=q=>PLAIN?'':`<span class="ru" lang="ru">${esc(q.r)}</span>`;
 const sub=t=>t&&!PLAIN?`<small class="tr" lang="ru">${esc(t)}</small>`:'';
 const assoc=q=>PLAIN?'':`<div class="as"><strong>Ассоциация</strong>${esc(q.m).replace(/\*\*(.+?)\*\*/g,'<mark>$1</mark>')}</div>`;
@@ -41,7 +42,8 @@ function home(){
   <div class="lab">Порядок</div>${seg('order',[['shuffle','Вперемешку'],['seq','По порядку']])}
   <div class="stack"><button class="btn go" id="play" ${n?'':'disabled'}>Начать, ${n} вопр.</button>
   <div class="two"><button class="btn" id="study" ${n?'':'disabled'}>Учить</button><button class="btn" id="mist" ${m?'':'disabled'}>Ошибки: ${m}</button></div></div>
-  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос открывается сам.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p></div>`;
+  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос открывается сам.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
+  <div class="leg"><p><span class="tag v">✓ 100%</span> ответ подтверждён в Platonus (${ALL.filter(q=>q.v).length})</p><p><span class="tag g">придуман</span> неверные варианты придуманы, ответ не подтверждён (${ALL.filter(q=>q.g).length})</p><p>Без метки: варианты настоящие, ответ не подтверждён (${ALL.filter(q=>!q.v&&!q.g).length})</p></div></div>`;
   bindSeg(home);
   $('play').onclick=()=>start(pool());
   $('study').onclick=study;
@@ -60,7 +62,7 @@ function render(){
   G.cur={it,order,answered:false};
   app.innerHTML=`<div class="game">
   <div class="top"><button class="ib" id="quit" aria-label="Выйти">✕</button><div class="pb"><i style="width:${G.done/G.total*100}%"></i></div><span class="num" id="cnt">${G.done}/${G.total}</span><span class="num" id="str">🔥 ${G.streak}</span><button class="ib" id="snd" aria-label="Звук">${S.sound?'🔊':'🔇'}</button></div>
-  <div class="qbox"><div class="meta">${q.sec}${it.rep?' · <b>повтор ошибки</b>':''}${q.g&&!PLAIN?' · неверные варианты придуманы':''}</div><div class="qt">${esc(q.q)}</div>${ru(q)}</div>
+  <div class="qbox"><div class="meta">${q.sec}${it.rep?' · <b>повтор ошибки</b>':''}${tag(q)}</div><div class="qt">${esc(q.q)}</div>${ru(q)}</div>
   <div class="opts" id="opts">${order.map((o,k)=>`<button class="tile" data-i="${o.i}"><span class="n">${k+1}</span><span class="tx">${esc(o.t)}${sub(o.p)}</span></button>`).join('')}</div>
   <div id="fb" style="display:contents" aria-live="polite"></div></div>`;
   $('quit').onclick=()=>{if(!G.done||confirm('Выйти? Прогресс этой игры сбросится.'))home()};
@@ -109,8 +111,8 @@ function cards(){
   const q=C.q[0];
   app.innerHTML=`<div class="wrap">${head()}
   <div class="top" style="margin-bottom:14px"><div class="pb"><i style="width:${C.known/C.total*100}%"></i></div><span class="num">${C.known}/${C.total}</span></div>
-  ${C.open?`<div class="card"><div class="meta">${q.sec}</div><div class="qt">${esc(q.q)}</div>${ru(q)}<div class="ans">${esc(q.o[q.a])}${sub(q.p&&q.p[q.a])}</div>${assoc(q)}</div><div class="two" style="margin-top:14px"><button class="btn no" id="dk">Не помню</button><button class="btn go" id="kn">Запомнил</button></div>`
-  :`<button class="card" id="flip"><span class="meta">${q.sec}</span><span class="qt">${esc(q.q)}</span>${ru(q)}<span class="tap">Вспомни ответ и нажми</span></button>`}</div>`;
+  ${C.open?`<div class="card"><div class="meta">${q.sec}${tag(q)}</div><div class="qt">${esc(q.q)}</div>${ru(q)}<div class="ans">${esc(q.o[q.a])}${sub(q.p&&q.p[q.a])}</div>${assoc(q)}</div><div class="two" style="margin-top:14px"><button class="btn no" id="dk">Не помню</button><button class="btn go" id="kn">Запомнил</button></div>`
+  :`<button class="card" id="flip"><span class="meta">${q.sec}${tag(q)}</span><span class="qt">${esc(q.q)}</span>${ru(q)}<span class="tap">Вспомни ответ и нажми</span></button>`}</div>`;
   bindHead();
   if(C.open){$('kn').onclick=()=>{C.q.shift();C.known++;C.open=false;cards()};$('dk').onclick=()=>{const x=C.q.shift();C.q.splice(Math.min(GAP,C.q.length),0,x);C.open=false;cards()}}
   else $('flip').onclick=()=>{C.open=true;cards()};
@@ -119,7 +121,7 @@ function list(){
   const l=pool();
   app.innerHTML=`<div class="wrap">${head()}<input type="search" id="se" aria-label="Поиск" placeholder="Поиск по вопросам и ответам"><div id="sl"></div></div>`;
   const draw=t=>{const f=l.filter(q=>!t||(q.q+' '+q.r+' '+q.o.join(' ')+' '+(q.p||[]).join(' ')+' '+q.m).toLowerCase().includes(t));
-   $('sl').innerHTML=f.map(q=>`<div class="item"><div class="meta">${q.sec}${q.g?' · неверные варианты придуманы':''}</div><div class="qt">${esc(q.q)}</div>${ru(q)}<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'c':''}">${esc(o)}${sub(q.p&&q.p[i])}</li>`).join('')}</ul>${assoc(q)}</div>`).join('')||'<p class="note">Ничего не найдено. Попробуй другое слово.</p>'};
+   $('sl').innerHTML=f.map(q=>`<div class="item"><div class="meta">${q.sec}${tag(q)}</div><div class="qt">${esc(q.q)}</div>${ru(q)}<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'c':''}">${esc(o)}${sub(q.p&&q.p[i])}</li>`).join('')}</ul>${assoc(q)}</div>`).join('')||'<p class="note">Ничего не найдено. Попробуй другое слово.</p>'};
   bindHead();$('se').oninput=e=>draw(e.target.value.toLowerCase().trim());draw('');
 }
 document.addEventListener('keydown',e=>{
