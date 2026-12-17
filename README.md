@@ -8,4 +8,6 @@ Questions live in `questions.js`, one per line:
 - `g:1` wrong options were written by Claude because the source had none
 - `v:1` answer confirmed by a 40/40 Platonus result
 
-After editing, bump `?v=` in `index.html`.
+`simple/` is a plain version of the quiz using the same `questions.js`.
+
+After editing, bump `?v=` in `index.html` and `simple/index.html`.
