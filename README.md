@@ -3,7 +3,7 @@
 Quiz for Mobile Application Security (РК-1 + РК-2). Static site: `index.html`, `style.css`, `app.js`, `questions.js`.
 
 Questions live in `questions.js`, one per line:
-- `i` stable id (never reuse), `s` section, `q` question, `r` Russian translation, `o` options, `a` index of the correct option
+- `i` stable id (never reuse), `s` section, `q` question, `r` Russian translation, `o` options, `p` option translations (absent when options are names), `a` index of the correct option
 - `m` association shown after answering, `**text**` is highlighted
 - `g:1` wrong options were written by Claude because the source had none
 - `v:1` answer confirmed by a 40/40 Platonus result
