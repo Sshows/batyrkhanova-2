@@ -7,7 +7,7 @@ const ALL=window.QUESTIONS.map(q=>({id:q.i,sec:q.s,q:q.q,r:q.r,o:q.o,p:q.p,a:q.a
 ALL.forEach(q=>{const L=q.o.map(s=>s.length),m=Math.max(...L);q.long=!q.g&&L[q.a]===m&&L.filter(x=>x===m).length===1;q.logic=!q.g&&!q.long});
 const LS=PLAIN?'batyrkhanova2.plain':'batyrkhanova2.v2',app=document.getElementById('app'),$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tag=q=>q.v?' <span class="tag v">✓ 100%</span>':q.g?' <span class="tag g">варианты примерные</span>':' <span class="tag t">варианты настоящие</span>';
+const tag=q=>q.v?' <span class="tag v">✓ 100%</span>':q.g?' <span class="tag g">варианты примерные</span>':' <span class="tag t">✓ по лекции</span>';
 // the plain quiz shows no section or answer-source label, only the repeat mark
 const meta=(q,rep)=>{const t=PLAIN?(rep?'<b>повтор ошибки</b>':''):q.sec+(rep?' · <b>повтор ошибки</b>':'')+tag(q);return t&&`<span class="meta">${t}</span>`};
 const ru=q=>PLAIN?'':`<span class="ru" lang="ru">${esc(q.r)}</span>`;
@@ -46,7 +46,7 @@ function home(){
   <div class="stack"><button class="btn go" id="play" ${n?'':'disabled'}>Начать, ${n} вопр.</button>
   <div class="two"><button class="btn" id="study" ${n?'':'disabled'}>Учить</button><button class="btn" id="mist" ${m?'':'disabled'}>Ошибки: ${m}</button></div></div>
   <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос откроется сам через ${WAIT/1000} секунды. Чтобы не ждать, нажми на экран.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
-  ${PLAIN?'':`<div class="leg"><p><b>Все ${ALL.length} вопроса настоящие, учи все.</b> Метка говорит только про варианты ответа:</p><p><span class="tag v">✓ 100%</span> варианты как в тесте, ответ подтверждён в Platonus (${ALL.filter(q=>q.v).length})</p><p><span class="tag t">варианты настоящие</span> варианты как в тесте, верный ответ выбран по смыслу (${ALL.filter(q=>!q.v&&!q.g).length})</p><p><span class="tag g">варианты примерные</span> вопрос из списка преподавателя, а на РК ответ может быть написан другими словами. Учи смысл (${ALL.filter(q=>q.g).length})</p></div>`}</div>`;
+  ${PLAIN?'':`<div class="leg"><p><b>Все ${ALL.length} вопроса настоящие, учи все.</b> Метка говорит только про варианты ответа:</p><p><span class="tag v">✓ 100%</span> варианты как в тесте, ответ подтверждён в Platonus (${ALL.filter(q=>q.v).length})</p><p><span class="tag t">✓ по лекции</span> варианты как в тесте, ответ подтверждён лекцией (${ALL.filter(q=>!q.v&&!q.g).length})</p><p><span class="tag g">варианты примерные</span> ответ сверен с лекциями, а на РК он может быть написан другими словами. Учи смысл (${ALL.filter(q=>q.g).length})</p></div>`}</div>`;
   bindSeg(home);
   $('play').onclick=()=>start(pool());
   $('study').onclick=study;
