@@ -1,6 +1,7 @@
 (function(){
 'use strict';
 const PLAIN=!!window.PLAIN; // /simple: no translations or associations, moves on by itself
+const WAIT=5000; // ms to read the answer before /simple moves on
 const GAP=2; // a missed question comes back after this many other questions
 const ALL=window.QUESTIONS.map(q=>({id:q.i,sec:q.s,q:q.q,r:q.r,o:q.o,p:q.p,a:q.a,g:q.g,v:q.v,m:q.m}));
 ALL.forEach(q=>{const L=q.o.map(s=>s.length),m=Math.max(...L);q.long=!q.g&&L[q.a]===m&&L.filter(x=>x===m).length===1;q.logic=!q.g&&!q.long});
@@ -42,7 +43,7 @@ function home(){
   <div class="lab">Порядок</div>${seg('order',[['shuffle','Вперемешку'],['seq','По порядку']])}
   <div class="stack"><button class="btn go" id="play" ${n?'':'disabled'}>Начать, ${n} вопр.</button>
   <div class="two"><button class="btn" id="study" ${n?'':'disabled'}>Учить</button><button class="btn" id="mist" ${m?'':'disabled'}>Ошибки: ${m}</button></div></div>
-  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос открывается сам.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
+  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос откроется сам через ${WAIT/1000} секунд. Чтобы не ждать, нажми на экран.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
   <div class="leg"><p><span class="tag v">✓ 100%</span> ответ подтверждён в Platonus (${ALL.filter(q=>q.v).length})</p><p><span class="tag t">из теста</span> вопрос и варианты настоящие, но ответ в Platonus не подтверждён (${ALL.filter(q=>!q.v&&!q.g).length})</p><p><span class="tag g">придуман</span> вопрос настоящий, варианты и ответ придуманы (${ALL.filter(q=>q.g).length})</p></div></div>`;
   bindSeg(home);
   $('play').onclick=()=>start(pool());
@@ -87,7 +88,9 @@ function answer(i){
   save();
   $('cnt').textContent=G.done+'/'+G.total;$('str').textContent='🔥 '+G.streak;
   app.querySelector('.pb i').style.width=G.done/G.total*100+'%';
-  if(PLAIN){const c=G.cur;setTimeout(()=>{if(G&&G.cur===c)render()},ok?600:1500);return}
+  if(PLAIN){const c=G.cur,go=()=>{if(G&&G.cur===c)render()};setTimeout(go,WAIT);
+    // tap skips the wait; armed late so the answering tap itself does not count
+    setTimeout(()=>{if(G&&G.cur===c)app.querySelector('.game').onclick=e=>{if(!e.target.closest('.top'))go()}},350);return}
   $('fb').innerHTML=`<div class="sheet"><div class="verdict ${ok?'ok':'no'}">${ok?'Правильно!':`Неверно. <span>Ответ: ${esc(q.o[q.a])}</span>`}</div>${assoc(q)}<button class="btn ${ok?'go':'no'}" id="nx">${G.queue.length?'Дальше':'Результат'}</button></div>`;
   $('nx').onclick=render;$('nx').focus({preventScroll:true});
 }
