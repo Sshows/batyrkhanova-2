@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const PLAIN=!!window.PLAIN; // /simple: no translations or associations, moves on by itself
-const WAIT=5000; // ms to read the answer before /simple moves on
+const WAIT=3000; // ms to read the answer before /simple moves on
 const GAP=2; // a missed question comes back after this many other questions
 const ALL=window.QUESTIONS.map(q=>({id:q.i,sec:q.s,q:q.q,r:q.r,o:q.o,p:q.p,a:q.a,g:q.g,v:q.v,m:q.m}));
 ALL.forEach(q=>{const L=q.o.map(s=>s.length),m=Math.max(...L);q.long=!q.g&&L[q.a]===m&&L.filter(x=>x===m).length===1;q.logic=!q.g&&!q.long});
@@ -43,7 +43,7 @@ function home(){
   <div class="lab">Порядок</div>${seg('order',[['shuffle','Вперемешку'],['seq','По порядку']])}
   <div class="stack"><button class="btn go" id="play" ${n?'':'disabled'}>Начать, ${n} вопр.</button>
   <div class="two"><button class="btn" id="study" ${n?'':'disabled'}>Учить</button><button class="btn" id="mist" ${m?'':'disabled'}>Ошибки: ${m}</button></div></div>
-  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос откроется сам через ${WAIT/1000} секунд. Чтобы не ждать, нажми на экран.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
+  <p class="note">Ошибка возвращается через ${GAP} вопроса. ${PLAIN?'Следующий вопрос откроется сам через ${WAIT/1000} секунды. Чтобы не ждать, нажми на экран.':'После каждого ответа есть ассоциация, чтобы его запомнить.'}${S.best?` Рекорд: ${S.best}%.`:''}</p>
   <div class="leg"><p><span class="tag v">✓ 100%</span> ответ подтверждён в Platonus (${ALL.filter(q=>q.v).length})</p><p><span class="tag t">из теста</span> вопрос и варианты настоящие, но ответ в Platonus не подтверждён (${ALL.filter(q=>!q.v&&!q.g).length})</p><p><span class="tag g">придуман</span> вопрос настоящий, варианты и ответ придуманы (${ALL.filter(q=>q.g).length})</p></div></div>`;
   bindSeg(home);
   $('play').onclick=()=>start(pool());
